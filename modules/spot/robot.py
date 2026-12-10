@@ -3,11 +3,12 @@ import numpy as np
 
 class SpotRobot(Sofa.Prefab):
 
-    def __init__(self, urdf="data/model.urdf", freeFlyer=False, name="SpotRobot"):
+    def __init__(self, urdf="data/model.urdf", freeFlyer=False, name="SpotRobot", withCollision=False):
         Sofa.Prefab.__init__(self)
         self.name = name
         self.freeFlyer = freeFlyer
         self.urdf = urdf
+        self.withCollision = withCollision
 
         # Add the robot model to the scene graph
         self.__addRobot()
@@ -27,13 +28,25 @@ class SpotRobot(Sofa.Prefab):
                         modelDirectory="data/", 
                         useFreeFlyerRootJoint=self.freeFlyer, 
                         printLog=False, 
-                        addCollision=False)
+                        addCollision=self.withCollision)
         robot = self.getChild("Robot")
         mechanical = robot.Model.getMechanicalState()
         mechanical.showObject = False
         mechanical.showObjectScale = 0.01
         mechanical.drawMode = 0
-    
+
+        if self.withCollision:
+            self.__addContactModels(robot)
+
+    def __addContactModels(self, robot):
+        for joint in robot.Joints.children:
+            collision = joint.getChild("Collision")
+            if collision is None:
+                continue
+            for geom in collision.children:
+                geom.addObject('LineCollisionModel', name="collisionLineModel", group=1)
+                geom.addObject('PointCollisionModel', name="collisionPointModel", group=1)
+
 
 # Test/example scene
 def createScene(rootnode):

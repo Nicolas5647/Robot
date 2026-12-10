@@ -17,5 +17,5 @@ def createScene(rootnode):
     rootnode.VisualStyle.displayFlags = ["showVisual"]
 
     robot, cloud = setupRobot(rootnode, simulation)
-    target, goals = setupInverse(rootnode, simulation)
-    rootnode.addObject(AnimationController(target, goals, manager))
+    target, goals = setupInverse(rootnode, simulation, fixed=True)
+    rootnode.addObject(AnimationController(target, goals, manager, fixed=True))

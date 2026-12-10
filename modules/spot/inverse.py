@@ -20,7 +20,7 @@ def setupInverse(rootnode, simulation, position=[0, 0, 0, 0, 0, 0, 1], name="Spo
     goals = addGoals(target)
     addEffector(robot, goals)
     if not fixed:
-        addRootJointEffector(robot.Joints.root_joint, target)
+        addRootJointEffector(robot.Joints.root_joint, target.MechanicalObject)
     return target, goals
 
 
@@ -37,7 +37,6 @@ def transition(goals, anim, factor):
     goals.mapping.initialPoints = pos
 
 def delayTargetAnimation(goals, anim, dt, controller, factor):
-    print("Start Animation")
     animation.animate(spotAnimation, {"goals": goals, "anim": anim, "dt": dt},
                         duration=anim["duration"], mode="loop")
     controller.currentSpotAnim = controller.manager.animations[-1]    
@@ -123,7 +122,6 @@ class AnimationController(Sofa.Core.Controller):
             self.currentSpotAnim = None
 
         if not wasPlaying:
-            print("Animation without delay")
             animation.animate(spotAnimation, {"goals": self.goals, "anim": anim, "dt": dt},
                             duration=anim["duration"], mode="loop")
             self.currentSpotAnim = self.manager.animations[-1]
@@ -156,8 +154,9 @@ def addJointActuator(robot):
     jointNodes = [n for n in robot.Joints.children if n.name.value not in ("universe", "root_joint")]
     for i, node in enumerate(jointNodes):
         limit = urdf.joint_map[node.name.value].limit
+        mid = (limit.upper + limit.lower) / 2
         robot.addObject('JointActuator', template='Vec1', name='joint' + str(i), index=i,
-                        maxAngle=limit.upper, minAngle=limit.lower, initAngle=(limit.upper + limit.lower) / 2,
+                        maxAngle=mid + limit.upper, minAngle=mid + limit.lower, initAngle=mid,
                         maxAngleVariation=0.05)
 
 
@@ -190,7 +189,7 @@ def addRootJointEffector(node, target):
     effector = node.addChild('Effector')
     effector.addObject('MechanicalObject', template="Rigid3", position=[0, 0, 0, 0, 0, 0, 1],
                        showObject=True, drawMode=2, showObjectScale=0.1)
-    effector.addObject('PositionEffector', template="Rigid3", indices=0, effectorGoal=target.MechanicalObject.position.getLinkPath(),
+    effector.addObject('PositionEffector', template="Rigid3", indices=0, effectorGoal=target.position.getLinkPath(),
                        weight=5, useDirections=[1, 1, 1, 1, 1, 1])
     effector.addObject('RigidMapping')
 
