@@ -23,7 +23,7 @@ def createScene(rootnode):
     robot, cloud = setupRobot(rootnode, simulation, position=standing, withCollision=True)
 
     target, goals = setupInverse(rootnode, simulation, position=standing)
-    rootnode.addObject(AnimationController(target, goals, manager, fixed=False, folder="data/animation/reverse",
+    rootnode.addObject(AnimationController(target, goals, manager, fixed=False,
                                              posture=robot.dofs))
 
     addFloor(rootnode)
