@@ -2,7 +2,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as R
 from splib3 import animation
 
-from modules.spot.inverse import addSliddingActuator, addTarget, addRootJointEffector
+from modules.spot.inverse import addSlidingActuator, addTarget, addRootJointEffector
 
 
 def targetAnimation(target, factor):
@@ -23,7 +23,7 @@ def addCube(simulation, name="SpotRobot"):
 
 def setupCube(rootnode, simulation, name="SpotRobot"):
     robot = addCube(simulation, name)
-    addSliddingActuator(robot)
+    addSlidingActuator(robot)
 
     target = addTarget(rootnode)
     addRootJointEffector(robot, target)
