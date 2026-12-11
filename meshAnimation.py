@@ -1,257 +1,174 @@
 import json
-from math import pi
+import os
+import sys
 
 import Sofa
 import Sofa.Core
 import numpy as np
-import os
-from scipy.spatial.transform import Rotation as R, Slerp
-from splib3 import animation
-try:
-    import Sofa.ImGui as MyGui
-except ImportError:
-    MyGui = None
+from scipy.spatial.transform import Rotation as R
 
 from modules.common.header import addHeader, addSolvers
 from modules.common.paths import DATA
-from modules.spot.animation import LinearRamp, findKeyframes, hasRootFrames
-from modules.spot.robot import SpotRobot
+from modules.spot.animation import LEGS, LinearRamp, findKeyframes
+from modules.spot.collision import addFloor, addFootCollision
+from modules.spot.spot import setupRobot
+from modules.spot.robotconfigurations import spot_ctrl_joint_infos
 
-ANIMATION = os.path.join(DATA, "animation/joints/Spot_sway_dance.json")
-OUTPUT = os.path.join(DATA, "animation/reverse/Spot_sway_dance.json")
+ANIMATION = "animation/joints/bow_stretch.json"
+DT = 0.05
+JOINTS = {leg: [leg + ".hx", leg + ".hy", leg + ".kn"] for leg in LEGS}
+NAMES = [n for leg in LEGS for n in JOINTS[leg]]
+REST = {n: spot_ctrl_joint_infos[n].pos_desired if n in spot_ctrl_joint_infos else 0.0 for n in NAMES}
+
+STANDING = [0, 0, -0.02, 0, 0, 0, 1]
+SETTLE = 1.5
+
+def ease(kind, s):
+    return s * s * (3 - 2 * s) if kind == "smooth" else s
+
+
+def read(path=ANIMATION):
+    with open(path, "r", encoding="UTF-8") as file:
+        js = json.load(file)
+    if js.get("format") == "urdfbase.sequence":
+        data = js
+    else:
+        frameDuration = js["FrameDuration"]
+        frames = np.array(js["Frames"])
+        nameJoints = ["fr.hx", "fr.hy", "fr.kn", "fl.hx", "fl.hy", "fl.kn",
+                      "hr.hx", "hr.hy", "hr.kn", "hl.hx", "hl.hy", "hl.kn"]
+        data = {"duration": len(frames) * frameDuration, "frames": []}
+        for i in range(len(frames)):
+            data["frames"].append({"t": i * frameDuration,
+                                   "joints": {nameJoints[j]: frames[i, 7 + j] for j in range(len(nameJoints))}})
+    dt = [value["t"] / data["duration"] if data["duration"] != 0 else value["t"] for value in data["frames"]]
+    return data, dt
+
+
+def animationPath():
+    name = sys.argv[1] if len(sys.argv) > 1 else ANIMATION
+    for path in (name, os.path.join(DATA, name)):
+        if os.path.isfile(path):
+            return os.path.abspath(path)
+    raise FileNotFoundError(f"animation introuvable : {name} (ni tel quel, ni dans {DATA})")
+
 
 def createScene(rootnode):
-    settings, modelling, simulation = addHeader(rootnode, inverse=False, withCollision=True)
-    rootnode.ConstraintSolver.epsilon = 1e-3
-    rootnode.addObject("InteractiveCamera", name="camera", computeZClip=False, zFar=10000)
+    settings, modelling, simulation = addHeader(rootnode, inverse=False, withCollision=True, friction=0.8)
+    rootnode.LocalMinDistance.alarmDistance = 0.2
+    rootnode.LocalMinDistance.contactDistance = 0.01
+    rootnode.LocalMinDistance.angleCone = 0.01
+
+    addSolvers(simulation, rayleighMass=1, rayleighStiffness=0.01)
+    rootnode.VisualStyle.displayFlags = ["showVisual", "showDetectionOutputs", "showCollisionModels"]
+    rootnode.addObject("InteractiveCamera", name="camera")
     rootnode.addObject("PointCloudRenderer", name="renderer", camera=rootnode.camera.linkpath)
-    rootnode.addObject(animation.AnimationManager(rootnode))
-    rootnode.gravity = [0, 0, 0]
 
-    addSolvers(simulation, rayleighStiffness=0)
-    rootnode.VisualStyle.displayFlags = ["showVisual"]
+    robot, _ = setupRobot(rootnode, simulation, position=STANDING, withConstraint=True,
+                           withCloud=False, withCollision=True)
+    addFootCollision(robot.Joints)
+    feet = addFeet(robot)
+    root = simulation.SpotRobot.RootJoint.getObject("Free-Flyer")
+    simulation.SpotRobot.RootJoint.addObject('UniformMass', name="mass", totalMass=10)
 
-    setupRobot(rootnode, simulation)
+    path = animationPath()
+    output = os.path.join(DATA, "animation/reverse", os.path.basename(path))
+    print(f"animation : {path} -> {output}")
+    data, dt = read(path)
+    constraints = {c.name.value: c for c in robot.objects if c.getClassName() == "JointConstraint"}
+    rootnode.addObject(CollisionRecorder(data, dt, constraints, robot.dofs, root, feet, output, name="CollisionRecorder"))
+    addFloor(rootnode)
 
-    return
 
-recording = {"factor": None}
+def addFeet(robot):
+    feet = {}
+    for leg in LEGS:
+        foot = robot.Joints.getChild(leg + ".kn").addChild("Foot")
+        feet[leg] = foot.addObject("MechanicalObject", name="MechanicalObject", position=[0, 0, -0.35],
+                                   showObject=True, showObjectScale=0.1)
+        foot.addObject("RigidMapping")
+    return feet
 
-def anim(constraint, target, root, data, dt, effectors, factor):
+
+def jointsAt(data, dt, factor):
     i, j, local = findKeyframes(dt, factor)
-    frameBegin = data["frames"][i]
-    frameEnd = data["frames"][j]
-
-    with root.position.writeableArray() as w:
-        if "root" in frameBegin and "root" in frameEnd:
-            rootBegin = frameBegin["root"]
-            rootEnd = frameEnd["root"]
-            w[0][:3] = LinearRamp(rootBegin[:3], rootEnd[:3], local)
-            w[0][2] = 0
-            w[0][3:] = Slerp([0, 1], R.from_quat([rootBegin[3:], rootEnd[3:]]))(local).as_quat()
-        else:
-            w[0] = [0, 0, 0, 0, 0, 0, 1]
-
-    for c in constraint:
-        name = c.name.value
-        begin = frameBegin["joints"].get(name, 0.0)
-        end = frameEnd["joints"].get(name, 0.0)
-        c.value = LinearRamp(begin, end, local)
-
-    recording["factor"] = factor
+    begin, end = data["frames"][i]["joints"], data["frames"][j]["joints"]
+    local = ease(data["frames"][j].get("ease"), local)
+    return {n: float(LinearRamp(begin.get(n, REST[n]), end.get(n, REST[n]), local)) for n in NAMES}
 
 
-def animDone(constraint, target, root, data, dt, effectors, factor):
-    anim(constraint, target, root, data, dt, effectors, factor)
+class CollisionRecorder(Sofa.Core.Controller):
 
-
-def writeOutput(frames, data):
-    js = {"duration": data["duration"], "frames": frames}
-    with open(OUTPUT, "w", encoding="UTF-8") as f:
-        json.dump(js, f, indent=2)
-    print(f"{len(frames)} frames sauvegardées")
-
-
-def effectorsEntry(effectors, target, t, hasRoot=True):
-    entry = {"t": t}
-    if hasRoot:
-        rootPose = np.array(target.position.value[0], dtype=float)
-        entry["root"] = rootPose.tolist()
-    else:
-        rootPose = np.array([0, 0, 0, 0, 0, 0, 1], dtype=float)
-    p_root, q_root = rootPose[:3], rootPose[3:]
-
-    for name, mo in effectors.items():
-        p = np.array(mo.position.value[0], dtype=float)
-        p = R.from_quat(q_root).inv().apply(p - p_root)
-        entry[name[:2]] = p.tolist()
-    return entry
-
-
-class FrameRecorder(Sofa.Core.Controller):
-    """Enregistre les positions en FIN de pas, une fois le solveur passé."""
-
-    def __init__(self, data, dt, effectors, target, *args, **kwargs):
+    def __init__(self, data, dt, constraints, dofs, root, feet, output, *args, **kwargs):
         Sofa.Core.Controller.__init__(self, *args, **kwargs)
+        self.output = output
         self.data = data
         self.dt = dt
-        self.effectors = effectors
-        self.target = target
-        self.hasRoot = hasRootFrames(data)
+        self.constraints = constraints
+        self.dofs = dofs
+        self.root = root
+        self.feet = feet
+        self.duration = float(data["duration"])
+        self.warmup = self.duration if data.get("loop", True) else 0.0
+        self.times = np.round(np.arange(0, self.duration + 1e-9, DT), 6)
+        self.index = {name: int(c.index.value) for name, c in constraints.items()}
+        self.initial = None
+        self.first = jointsAt(data, dt, 0.0)
         self.frames = []
-        self.nextKey = 0
         self.done = False
 
-    def onAnimateEndEvent(self, event):
-        factor = recording["factor"]
-        if self.done or factor is None:
-            return
-
-        while self.nextKey < len(self.dt) and factor >= self.dt[self.nextKey] - 1e-9:
-            t = self.data["frames"][self.nextKey]["t"]
-            self.frames.append(effectorsEntry(self.effectors, self.target, t, self.hasRoot))
-            self.nextKey += 1
-
-        if self.nextKey >= len(self.dt):
-            self.done = True
-            writeOutput(self.frames, self.data)
-
-
-class PoseRecorder(Sofa.Core.Controller):
-    """Animation d'une seule frame : applique la pose, laisse 1 pas puis enregistre."""
-
-    def __init__(self, data, effectors, target, freeFlyer, *args, **kwargs):
-        Sofa.Core.Controller.__init__(self, *args, **kwargs)
-        self.data = data
-        self.effectors = effectors
-        self.target = target
-        self.freeFlyer = freeFlyer
-        self.hasRoot = hasRootFrames(data)
-        self.steps = 0
-        self.started = False
-        self.done = False
+    def setJoints(self, joints):
+        for name, value in joints.items():
+            if name in self.constraints:
+                self.constraints[name].value = value - self.initial[name]
 
     def onAnimateBeginEvent(self, event):
-        if self.started:
+        if self.done and not self.data.get("loop", True):
             return
-        self.started = True
-        with self.freeFlyer.position.writeableArray() as w:
-            if self.hasRoot:
-                w[0] = self.data["frames"][0]["root"]
-                w[0][2] = 0
-            else:
-                w[0] = [0, 0, 0, 0, 0, 0, 1]
+        if self.initial is None:
+            q = np.ravel(self.dofs.position.value)
+            self.initial = {name: float(q[i]) for name, i in self.index.items()}
+        t = self.getContext().getRoot().time.value
+        if t < SETTLE:
+            s = min(t / (0.5 * SETTLE), 1.0)
+            self.setJoints({n: LinearRamp(self.initial[n], self.first[n], ease("smooth", s)) for n in NAMES})
+            return
+        played = t - SETTLE
+        factor = (played % self.duration) / self.duration if self.duration > 0 else 1.0
+        if played >= self.warmup + self.duration and not self.data.get("loop", True):
+            factor = 1.0
+        self.setJoints(jointsAt(self.data, self.dt, factor))
 
     def onAnimateEndEvent(self, event):
         if self.done:
             return
-        self.steps += 1
-        if self.steps <= 1:
-            return
-        self.done = True
-        entry = effectorsEntry(self.effectors, self.target,
-                               self.data["frames"][0]["t"], self.hasRoot)
-        writeOutput([entry], self.data)
+        t = self.getContext().getRoot().time.value - SETTLE - self.warmup
+        while len(self.frames) < len(self.times) and t >= self.times[len(self.frames)] - 1e-6:
+            self.frames.append(self.entry(float(self.times[len(self.frames)])))
+        if len(self.frames) == len(self.times):
+            self.done = True
+            self.write()
 
+    def entry(self, t):
+        pose = np.array(self.root.position.value[0], dtype=float)
+        rotation = R.from_quat(pose[3:])
+        q = np.ravel(self.dofs.position.value)
+        frame = {"t": t}
+        for leg in LEGS:
+            world = np.array(self.feet[leg].position.value[0], dtype=float)
+            frame[leg] = rotation.inv().apply(world - pose[:3]).tolist()
+        frame["root"] = pose.tolist()
+        frame["q"] = [float(q[self.index[n]]) for n in NAMES]
+        return frame
 
-def read():
-    with open(ANIMATION, "r", encoding="UTF-8") as file:
-        js = json.load(file)
-    data = {}
-    dt = []
-    if js.get("format") != "urdfbase.sequence":
-        frameDuration = js["FrameDuration"]
-        frames = np.array(js["Frames"])
-        root_pos = frames[:, :7]
-        root_pos[:, :3] -= root_pos[0, :3]
-
-        a = np.radians(-90)
-        q_R = [np.sin(a/2), 0.0, 0.0, np.cos(a/2)]
-        root_pos[:, 3:] = (R.from_quat(root_pos[:, 3:]) * R.from_quat(q_R)).as_quat()
-
-        joints = frames[:, 7:]
-        nameJoints = ["fr.hx", "fr.hy", "fr.kn", "fl.hx", "fl.hy", "fl.kn",
-                      "hr.hx", "hr.hy", "hr.kn", "hl.hx", "hl.hy", "hl.kn"]
-
-        data["duration"] = len(frames) * frameDuration
-        data["frames"] = []
-        for i in range(len(frames)):
-            frame = {"t": i * frameDuration}
-            frame["root"] = root_pos[i, :].tolist()
-            frame["joints"] = {nameJoints[j]: joints[i, j] for j in range(len(nameJoints))}
-            data["frames"].append(frame)
-    else:
-        data = js
-
-    for value in data["frames"]:
-        if data["duration"] != 0:
-            dt.append(value["t"] / data["duration"])
-        else:
-            dt.append(value["t"])
-    return data, dt
-
-
-def setupRobot(rootnode, simulation, name="SpotRobot"):
-    spot = simulation.addChild(SpotRobot("data/model.urdf", freeFlyer=True, name=name))
-    robot = spot.Robot
-    robot.Joints.universe.activated = False
-
-    jointNodes = [n for n in robot.Joints.children
-                  if n.name.value not in ("universe", "root_joint")]
-    positions = np.copy(robot.getMechanicalState().position.value)
-    data, dt = read()
-    constraints = addJointConstraint(robot, data, jointNodes, positions)
-
-    goalsEffectors = addEffector(robot)
-    targetEffector = addRootJointEffector(robot.Joints.root_joint)
-    spot.RootJoint.addObject('PartialFixedProjectiveConstraint', template='Rigid3',
-                                fixedDirections=[0, 0, 1, 0, 0, 0])
-    freeFlyer = spot.RootJoint.getObject("Free-Flyer")
-    if len(data["frames"]) == 1 or data["duration"] == 0:
-        rootnode.addObject(PoseRecorder(data, goalsEffectors, targetEffector.MechanicalObject,
-                                        freeFlyer, name="PoseRecorder"))
-    else:
-        rootnode.addObject(FrameRecorder(data, dt, goalsEffectors, targetEffector.MechanicalObject,
-                                         name="FrameRecorder"))
-        animation.animate(anim, {"constraint": constraints,
-                                 "target": targetEffector.MechanicalObject,
-                                 "root": freeFlyer,
-                                 "data": data, "dt": dt, "effectors": goalsEffectors},
-                          duration=data["duration"], onDone=animDone)
-
-
-def addEffector(robot):
-    # Effector: Jambes (un point Vec3 au bout de chaque tibia)
-    mechanicals = {}
-    for node in robot.Joints.children:
-        if node.name.value.endswith("kn"):
-            effector = node.addChild("Effector")
-            mecha = effector.addObject("MechanicalObject", name="MechanicalObject",
-                                       position=[0, 0, -0.35], showObject=True, showObjectScale=0.1)
-            effector.addObject("RigidMapping")
-            mechanicals[node.name.value] = mecha
-    return mechanicals
-
-
-def addRootJointEffector(robot):
-    # Effector: root_joint
-    effector = robot.addChild('Effector')
-    effector.addObject('MechanicalObject', template="Rigid3", position=[0, 0, 0, 0, 0, 0, 1],
-                       showObject=True, drawMode=2, showObjectScale=0.1)
-    effector.addObject('RigidMapping')
-    return effector
-
-
-def addJointConstraint(robot, data, jointNodes, positions):
-    constraints = []
-    for i in range(len(positions)):
-        jointName = jointNodes[i].name.value
-        value = data["frames"][0]["joints"].get(jointName, 0)
-        positions[i] = value
-        joint = robot.addObject('JointConstraint', template='Vec1', name=jointName, index=i,
-                                valueType="displacement",
-                                value=value)
-        constraints.append(joint)
-        if MyGui is not None:
-            MyGui.MyRobotWindow.addSetting(jointName, joint.value, -pi, pi)
-    return constraints
+    def write(self):
+        with open(self.output, "w", encoding="UTF-8") as f:
+            json.dump({"duration": self.duration, "frames": self.frames}, f, indent=2)
+        roots = np.array([f["root"] for f in self.frames])
+        drift = np.linalg.norm(roots[-1, :2] - roots[0, :2])
+        angles = np.degrees(R.from_quat(roots[:, 3:]).as_euler("ZYX"))
+        tilt = np.max(np.abs(angles[:, 1:]))
+        turn = angles[-1, 0] - angles[0, 0]
+        print(f"{len(self.frames)} frames sauvegardées dans {self.output} : deplacement={100 * drift:.1f}cm "
+              f"rotation={turn:+.1f}deg hauteur={roots[:, 2].min():.3f}..{roots[:, 2].max():.3f}m "
+              f"inclinaison_max={tilt:.1f}deg")
