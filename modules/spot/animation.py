@@ -3,7 +3,9 @@ import os
 
 import numpy as np
 
-FOLDER = "data/animation/reverse"
+from modules.common.paths import DATA
+
+FOLDER = os.path.join(DATA, "animation", "reverse")
 LEGS = ["fl", "fr", "hl", "hr"]
 
 
