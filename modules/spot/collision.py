@@ -8,20 +8,24 @@ def setupInverse(rootnode, simulation, position=[0, 0, 0, 0, 0, 0, 1], name="Spo
     robot = spot.Robot
     joints = robot.Joints
 
-    addJointActuator(robot)
-    robot.addObject('RestShapeSpringsForceField', name="jointSprings", template="Vec1", stiffness=10)
+    addJointActuator(robot, maxAngleVariation=0.1)
+    robot.addObject('RestShapeSpringsForceField', name="jointSprings", template="Vec1", stiffness=3000)
 
-    for leg in LEGS:
-        foot = joints.getChild(leg + ".kn").addChild("FootCollision")
-        foot.addObject('MechanicalObject', template='Vec3', position=[0, 0, -0.35], showObject=True, showObjectScale=0.05)
-        foot.addObject('SphereCollisionModel', radius=0.05, group=1)
-        foot.addObject('RigidMapping')
+    addFootCollision(joints)
 
     target = addTarget(rootnode, position)
     goals = addGoals(target)
-    addEffector(robot, goals)
-    addRootJointEffector(joints.root_joint, target.MechanicalObject, weight=5)
+    addEffector(robot, goals, weight=5)
+    addRootJointEffector(joints.root_joint, target.MechanicalObject, weight=10)
     return target, goals
+
+
+def addFootCollision(joints, radius=0.05):
+    for leg in LEGS:
+        foot = joints.getChild(leg + ".kn").addChild("FootCollision")
+        foot.addObject('MechanicalObject', template='Vec3', position=[0, 0, -0.35], showObject=True, showObjectScale=0.05)
+        foot.addObject('SphereCollisionModel', radius=radius, group=1)
+        foot.addObject('RigidMapping')
 
 
 def addFloor(rootnode, position=[0., 0., -0.45], rotation=[90., 0., 0.], scale=0.1):
