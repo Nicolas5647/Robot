@@ -34,6 +34,11 @@ def setupRobot(rootnode, simulation, position=[0, 0, 0, 0, 0, 0, 1], name="SpotR
     freeFlyer = spot.RootJoint.getObject("Free-Flyer")
     freeFlyer.position = [position]
     freeFlyer.rest_position = [position]
+    
+    names = [n.name.value for n in robot.Joints.children if n.name.value not in ("universe", "root_joint")]
+    pose = [[spotInitConfiguration[n].pos_desired if n in spotInitConfiguration else 0.] for n in names]
+    robot.dofs.position = pose
+    robot.dofs.rest_position = pose
     return robot, cloud
 
 
