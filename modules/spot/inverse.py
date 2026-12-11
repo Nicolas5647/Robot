@@ -1,21 +1,35 @@
-import Sofa
+import os
+
+import Sofa.Core
 import numpy as np
 from scipy.spatial.transform import Rotation as R, Slerp
 from splib3 import animation
 from urchin import URDF
 
+from modules.common.paths import DATA
 from modules.spot.animation import (LEGS, LinearRamp, feetAt, findKeyframes, hasRootFrames,
                                     keyframeTimes, loadAnimations)
 
+URDF_PATH = os.path.join(DATA, "model.urdf")
+IDENTITY = (0, 0, 0, 0, 0, 0, 1)
+FOOT = np.array([0.0, 0.0, -0.35])
+GOALS = [[0.594152228928174, 0.1659450060830276, -0.5408313014780995],
+         [0.5941522289614842, -0.1659449980128254, -0.540831302760199],
+         [-0.0015037042913236265, 0.1659449964009789, -0.5335857022040742],
+         [-0.0015037043397926886, -0.1659450018970651, -0.5335857006252905]]
 
-def setupInverse(rootnode, simulation, position=[0, 0, 0, 0, 0, 0, 1], name="SpotRobot", fixed=False):
+
+Phase = namedtuple("Phase", ["duration", "body", "feet", "leg"])
+
+
+def setupInverse(rootnode, simulation, position=IDENTITY, name="SpotRobot", fixed=False):
     spot = simulation.getChild(name)
     robot = spot.Robot
     addJointActuator(robot)
     if fixed:
         fixRootJoint(spot.RootJoint)
     else:
-        addSliddingActuator(spot.RootJoint)
+        addSlidingActuator(spot.RootJoint)
     target = addTarget(rootnode, position)
     goals = addGoals(target)
     addEffector(robot, goals)
@@ -149,70 +163,69 @@ class AnimationController(Sofa.Core.Controller):
         self.onKeypressedEvent("")
 
 
-def addJointActuator(robot):
-    urdf = URDF.load('data/model.urdf')
-    jointNodes = [n for n in robot.Joints.children if n.name.value not in ("universe", "root_joint")]
-    for i, node in enumerate(jointNodes):
+def jointNodes(robot):
+    return [n for n in robot.Joints.children if n.name.value not in ("universe", "root_joint")]
+
+
+def addJointActuator(robot, maxAngleVariation=0.015):
+    urdf = URDF.load(URDF_PATH)
+    q0 = np.array(robot.dofs.position.value, dtype=float).ravel()
+    for i, node in enumerate(jointNodes(robot)):
         limit = urdf.joint_map[node.name.value].limit
-        mid = (limit.upper + limit.lower) / 2
-        robot.addObject('JointActuator', template='Vec1', name='joint' + str(i), index=i,
-                        maxAngle=mid + limit.upper, minAngle=mid + limit.lower, initAngle=mid,
-                        maxAngleVariation=0.05)
+        offset = q0[i] / 2
+        robot.addObject("JointActuator", template="Vec1", name=f"joint{i}", index=i,
+                        initAngle=offset, minAngle=limit.lower - offset, maxAngle=limit.upper - offset,
+                        maxAngleVariation=maxAngleVariation, minEffort=-limit.effort, maxEffort=limit.effort)
 
 
 def fixRootJoint(node):
-    node.addObject('UniformMass', template='Rigid3', totalMass=16)
-    node.addObject('FixedProjectiveConstraint', template='Rigid3', indices=0)
+    node.addObject("UniformMass", template="Rigid3", totalMass=16)
+    node.addObject("FixedProjectiveConstraint", template="Rigid3", indices=0)
 
 
-def addSliddingActuator(node):
-    node.addObject('UniformMass', template='Rigid3', totalMass=16)
-    for name, direction, force in [("SlideX", [1, 0, 0, 0, 0, 0], 10000), ("SlideY", [0, 1, 0, 0, 0, 0], 10000),
-                                   ("SlideZ", [0, 0, 1, 0, 0, 0], 10000), ("RotateX", [0, 0, 0, 1, 0, 0], 1000),
-                                   ("RotateY", [0, 0, 0, 0, 1, 0], 1000), ("RotateZ", [0, 0, 0, 0, 0, 1], 1000)]:
-        node.addObject('SlidingActuator', name=name, template='Rigid3', indices=0, direction=direction,
+def addSlidingActuator(node):
+    node.addObject("UniformMass", template="Rigid3", totalMass=16)
+    for axis, name in enumerate(["SlideX", "SlideY", "SlideZ", "RotateX", "RotateY", "RotateZ"]):
+        direction = [0] * 6
+        direction[axis] = 1
+        force = 10000 if axis < 3 else 1000
+        node.addObject("SlidingActuator", name=name, template="Rigid3", indices=0, direction=direction,
                        maxDispVariation=0.1, maxForce=force, minForce=-force)
 
 
-def addEffector(robot, goals):
-    for node in robot.Joints.children:
-        if node.name.value.endswith("kn"):
-            leg = node.name.value[:2]
-            effector = node.addChild("Effector")
-            effector.addObject("MechanicalObject", name="MechanicalObject", position=[0, 0, -0.35])
-            effector.addObject('PositionEffector', indices=0, effectorGoal=goals.getChild(leg).dofs.position.getLinkPath(),
-                               weight=1, useDirections=[1, 1, 1])
-            effector.addObject("RigidMapping")
+def addEffector(robot, goals, weight=1):
+    for leg in LEGS:
+        effector = robot.Joints.getChild(leg + ".kn").addChild("Effector")
+        effector.addObject("MechanicalObject", name="MechanicalObject", position=FOOT.tolist())
+        effector.addObject("PositionEffector", indices=0, effectorGoal=goals.getChild(leg).dofs.position.getLinkPath(),
+                           weight=weight, useDirections=[1, 1, 1])
+        effector.addObject("RigidMapping")
 
 
-def addRootJointEffector(node, target):
-    effector = node.addChild('Effector')
-    effector.addObject('MechanicalObject', template="Rigid3", position=[0, 0, 0, 0, 0, 0, 1],
+def addRootJointEffector(node, target, weight=5):
+    effector = node.addChild("Effector")
+    effector.addObject("MechanicalObject", template="Rigid3", position=list(IDENTITY),
                        showObject=True, drawMode=2, showObjectScale=0.1)
-    effector.addObject('PositionEffector', template="Rigid3", indices=0, effectorGoal=target.position.getLinkPath(),
-                       weight=5, useDirections=[1, 1, 1, 1, 1, 1])
-    effector.addObject('RigidMapping')
+    effector.addObject("PositionEffector", template="Rigid3", indices=0, effectorGoal=target.position.getLinkPath(),
+                       weight=weight, useDirections=[1, 1, 1, 1, 1, 1])
+    effector.addObject("RigidMapping")
 
 
 def addGoals(target):
-    positions = [[0.594152228928174, 0.1659450060830276, -0.5408313014780995],
-                 [0.5941522289614842, -0.1659449980128254, -0.540831302760199],
-                 [-0.0015037042913236265, 0.1659449964009789, -0.5335857022040742],
-                 [-0.0015037043397926886, -0.1659450018970651, -0.5335857006252905]]
     goals = target.addChild("Goals")
     goals.addObject('MechanicalObject', name='dofs', template='Vec3', position=positions,
                     showObject=True, showObjectScale=0.05, drawMode=2)
-    goals.addObject('RigidMapping', name="mapping")
-
-    for i, name in enumerate(LEGS):
-        g = goals.addChild(name)
-        g.addObject('MechanicalObject', name='dofs', template='Vec3')
-        g.addObject('SubsetMapping', input=goals.dofs.getLinkPath(),
-                    output=g.dofs.getLinkPath(), indices=[i], handleTopologyChange=False)
+    goals.addObject("RigidMapping", name="mapping")
+    for i, leg in enumerate(LEGS):
+        goal = goals.addChild(leg)
+        goal.addObject("MechanicalObject", name="dofs", template="Vec3")
+        goal.addObject("SubsetMapping", input=goals.dofs.getLinkPath(), output=goal.dofs.getLinkPath(),
+                       indices=[i], handleTopologyChange=False)
     return goals
 
 
-def addTarget(rootnode, position=[0, 0, 0, 0, 0, 0, 1]):
-    target = rootnode.addChild('Target')
-    target.addObject('MechanicalObject', template="Rigid3", position=position, showObject=True, showObjectScale=0.15)
+def addTarget(rootnode, position=IDENTITY):
+    target = rootnode.addChild("Target")
+    target.addObject("MechanicalObject", template="Rigid3", position=list(position), showObject=True,
+                     showObjectScale=0.15)
     return target
