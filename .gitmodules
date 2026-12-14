@@ -1,0 +1,9 @@
+[submodule "submodule/Spot"]
+	path = submodule/Spot
+	url = git@github.com:SofaComplianceRobotics/Spot.git
+[submodule "submodule/SoftRobots"]
+	path = submodule/SoftRobots
+	url = git@github.com:SofaDefrost/SoftRobots.git
+[submodule "submodule/ModelOrderReduction"]
+	path = submodule/ModelOrderReduction
+	url = git@github.com:SofaDefrost/ModelOrderReduction.git
