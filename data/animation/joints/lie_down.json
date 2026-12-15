@@ -1,0 +1,127 @@
+{
+  "format": "urdfbase.sequence",
+  "version": 2,
+  "name": "Spot · se coucher",
+  "model": "Boston Dynamics Spot",
+  "loop": false,
+  "source": {
+    "gait": "lie"
+  },
+  "duration": 6.8,
+  "frames": [
+    {
+      "t": 0,
+      "label": "Debout",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    },
+    {
+      "t": 1.2,
+      "label": "Accroupi",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 1.2,
+        "fr.kn": -2.2,
+        "fl.hx": 0.1,
+        "fl.hy": 1.2,
+        "fl.kn": -2.2,
+        "hr.hx": -0.1,
+        "hr.hy": 1.35,
+        "hr.kn": -2.2,
+        "hl.hx": 0.1,
+        "hl.hy": 1.35,
+        "hl.kn": -2.2
+      }
+    },
+    {
+      "t": 2.4,
+      "label": "Couché",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 1.6,
+        "fr.kn": -2.7,
+        "fl.hx": 0.1,
+        "fl.hy": 1.6,
+        "fl.kn": -2.7,
+        "hr.hx": -0.1,
+        "hr.hy": 1.6,
+        "hr.kn": -2.7,
+        "hl.hx": 0.1,
+        "hl.hy": 1.6,
+        "hl.kn": -2.7
+      }
+    },
+    {
+      "t": 4.4,
+      "label": "Couché (tenue)",
+      "ease": "step",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 1.6,
+        "fr.kn": -2.7,
+        "fl.hx": 0.1,
+        "fl.hy": 1.6,
+        "fl.kn": -2.7,
+        "hr.hx": -0.1,
+        "hr.hy": 1.6,
+        "hr.kn": -2.7,
+        "hl.hx": 0.1,
+        "hl.hy": 1.6,
+        "hl.kn": -2.7
+      }
+    },
+    {
+      "t": 5.6,
+      "label": "Accroupi",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 1.2,
+        "fr.kn": -2.2,
+        "fl.hx": 0.1,
+        "fl.hy": 1.2,
+        "fl.kn": -2.2,
+        "hr.hx": -0.1,
+        "hr.hy": 1.35,
+        "hr.kn": -2.2,
+        "hl.hx": 0.1,
+        "hl.hy": 1.35,
+        "hl.kn": -2.2
+      }
+    },
+    {
+      "t": 6.8,
+      "label": "Debout",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "format": "urdfbase.sequence",
+  "version": 2,
+  "name": "Spot · respiration debout",
+  "model": "Boston Dynamics Spot",
+  "loop": true,
+  "source": {
+    "gait": "idle"
+  },
+  "duration": 3,
+  "frames": [
+    {
+      "t": 0,
+      "label": "Debout",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    },
+    {
+      "t": 1.5,
+      "label": "Inspire",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.85,
+        "fr.kn": -1.42,
+        "fl.hx": 0.1,
+        "fl.hy": 0.85,
+        "fl.kn": -1.42,
+        "hr.hx": -0.1,
+        "hr.hy": 1.05,
+        "hr.kn": -1.42,
+        "hl.hx": 0.1,
+        "hl.hy": 1.05,
+        "hl.kn": -1.42
+      }
+    },
+    {
+      "t": 3,
+      "label": "Debout",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    }
+  ]
+}

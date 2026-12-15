@@ -1,0 +1,260 @@
+{
+  "format": "urdfbase.sequence",
+  "version": 2,
+  "name": "Spot · trot continu",
+  "model": "Boston Dynamics Spot",
+  "loop": true,
+  "source": {
+    "gait": "trot"
+  },
+  "duration": 0.4,
+  "frames": [
+    {
+      "t": 0.0,
+      "label": "Diagonale A (avant gauche + arrière droite) : décolle",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1005,
+        "fl.hy": 0.9034,
+        "fl.kn": -1.5121,
+        "fr.hx": -0.1,
+        "fr.hy": 0.7822,
+        "fr.kn": -1.5041,
+        "hl.hx": 0.1,
+        "hl.hy": 1.0129,
+        "hl.kn": -1.5587,
+        "hr.hx": -0.1005,
+        "hr.hy": 1.1051,
+        "hr.kn": -1.5133
+      }
+    },
+    {
+      "t": 0.04,
+      "label": "",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1087,
+        "fl.hy": 0.976,
+        "fl.kn": -1.6747,
+        "fr.hx": -0.1,
+        "fr.hy": 0.8038,
+        "fr.kn": -1.5057,
+        "hl.hx": 0.1,
+        "hl.hy": 1.0296,
+        "hl.kn": -1.551,
+        "hr.hx": -0.109,
+        "hr.hy": 1.1955,
+        "hr.kn": -1.6786
+      }
+    },
+    {
+      "t": 0.06,
+      "label": "",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1109,
+        "fl.hy": 0.966,
+        "fl.kn": -1.7149,
+        "fr.hx": -0.1,
+        "fr.hy": 0.8158,
+        "fr.kn": -1.5063,
+        "hl.hx": 0.1,
+        "hl.hy": 1.0388,
+        "hl.kn": -1.5461,
+        "hr.hx": -0.1113,
+        "hr.hy": 1.1973,
+        "hr.kn": -1.7309
+      }
+    },
+    {
+      "t": 0.08,
+      "label": "Diagonale A (avant gauche + arrière droite) : en l'air",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1089,
+        "fl.hy": 0.91,
+        "fl.kn": -1.6826,
+        "fr.hx": -0.1,
+        "fr.hy": 0.8278,
+        "fr.kn": -1.5064,
+        "hl.hx": 0.1,
+        "hl.hy": 1.0478,
+        "hl.kn": -1.541,
+        "hr.hx": -0.1093,
+        "hr.hy": 1.1473,
+        "hr.kn": -1.7157
+      }
+    },
+    {
+      "t": 0.12,
+      "label": "Diagonale A (avant gauche + arrière droite) : en l'air",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1015,
+        "fl.hy": 0.7713,
+        "fl.kn": -1.5332,
+        "fr.hx": -0.1,
+        "fr.hy": 0.8511,
+        "fr.kn": -1.5059,
+        "hl.hx": 0.1,
+        "hl.hy": 1.0652,
+        "hl.kn": -1.5296,
+        "hr.hx": -0.1015,
+        "hr.hy": 1.0101,
+        "hr.kn": -1.5981
+      }
+    },
+    {
+      "t": 0.14,
+      "label": "",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1001,
+        "fl.hy": 0.745,
+        "fl.kn": -1.5005,
+        "fr.hx": -0.1,
+        "fr.hy": 0.8625,
+        "fr.kn": -1.5051,
+        "hl.hx": 0.1,
+        "hl.hy": 1.0735,
+        "hl.kn": -1.5235,
+        "hr.hx": -0.1001,
+        "hr.hy": 0.9838,
+        "hr.kn": -1.5712
+      }
+    },
+    {
+      "t": 0.2,
+      "label": "",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1,
+        "fl.hy": 0.7822,
+        "fl.kn": -1.5041,
+        "fr.hx": -0.1005,
+        "fr.hy": 0.9034,
+        "fr.kn": -1.5121,
+        "hl.hx": 0.1005,
+        "hl.hy": 1.1051,
+        "hl.kn": -1.5133,
+        "hr.hx": -0.1,
+        "hr.hy": 1.0129,
+        "hr.kn": -1.5587
+      }
+    },
+    {
+      "t": 0.24,
+      "label": "Diagonale A (avant gauche + arrière droite) : redescend",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1,
+        "fl.hy": 0.8038,
+        "fl.kn": -1.5057,
+        "fr.hx": -0.1087,
+        "fr.hy": 0.976,
+        "fr.kn": -1.6747,
+        "hl.hx": 0.109,
+        "hl.hy": 1.1955,
+        "hl.kn": -1.6786,
+        "hr.hx": -0.1,
+        "hr.hy": 1.0296,
+        "hr.kn": -1.551
+      }
+    },
+    {
+      "t": 0.26,
+      "label": "",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1,
+        "fl.hy": 0.8158,
+        "fl.kn": -1.5063,
+        "fr.hx": -0.1109,
+        "fr.hy": 0.966,
+        "fr.kn": -1.7149,
+        "hl.hx": 0.1113,
+        "hl.hy": 1.1973,
+        "hl.kn": -1.7309,
+        "hr.hx": -0.1,
+        "hr.hy": 1.0388,
+        "hr.kn": -1.5461
+      }
+    },
+    {
+      "t": 0.28,
+      "label": "Diagonale A (avant gauche + arrière droite) : redescend",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1,
+        "fl.hy": 0.8278,
+        "fl.kn": -1.5064,
+        "fr.hx": -0.1089,
+        "fr.hy": 0.91,
+        "fr.kn": -1.6826,
+        "hl.hx": 0.1093,
+        "hl.hy": 1.1473,
+        "hl.kn": -1.7157,
+        "hr.hx": -0.1,
+        "hr.hy": 1.0478,
+        "hr.kn": -1.541
+      }
+    },
+    {
+      "t": 0.32,
+      "label": "",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1,
+        "fl.hy": 0.8511,
+        "fl.kn": -1.5059,
+        "fr.hx": -0.1015,
+        "fr.hy": 0.7713,
+        "fr.kn": -1.5332,
+        "hl.hx": 0.1015,
+        "hl.hy": 1.0101,
+        "hl.kn": -1.5981,
+        "hr.hx": -0.1,
+        "hr.hy": 1.0652,
+        "hr.kn": -1.5296
+      }
+    },
+    {
+      "t": 0.34,
+      "label": "",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1,
+        "fl.hy": 0.8625,
+        "fl.kn": -1.5051,
+        "fr.hx": -0.1001,
+        "fr.hy": 0.745,
+        "fr.kn": -1.5005,
+        "hl.hx": 0.1001,
+        "hl.hy": 0.9838,
+        "hl.kn": -1.5712,
+        "hr.hx": -0.1,
+        "hr.hy": 1.0735,
+        "hr.kn": -1.5235
+      }
+    },
+    {
+      "t": 0.4,
+      "label": "Diagonale B (avant droite + arrière gauche) : décolle",
+      "ease": "linear",
+      "joints": {
+        "fl.hx": 0.1,
+        "fl.hy": 0.8955,
+        "fl.kn": -1.5008,
+        "fr.hx": -0.1,
+        "fr.hy": 0.7791,
+        "fr.kn": -1.5037,
+        "hl.hx": 0.1,
+        "hl.hy": 1.0105,
+        "hl.kn": -1.5597,
+        "hr.hx": -0.1,
+        "hr.hy": 1.0969,
+        "hr.kn": -1.5031
+      }
+    }
+  ]
+}
