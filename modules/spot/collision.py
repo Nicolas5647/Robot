@@ -3,7 +3,7 @@ import Sofa
 from modules.spot.inverse import addJointActuator, addGoals, addEffector, addTarget, addRootJointEffector
 from modules.spot.animation import LEGS
 
-def setupInverse(rootnode, simulation, position=[0, 0, 0, 0, 0, 0, 1], name="SpotRobot"):
+def setupCollision(rootnode, simulation, position=[0, 0, 0, 0, 0, 0, 1], name="SpotRobot"):
     spot = simulation.getChild(name)
     robot = spot.Robot
     joints = robot.Joints

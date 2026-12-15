@@ -1,7 +1,9 @@
 import os
+from collections import namedtuple
 
 import Sofa.Core
 import numpy as np
+from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation as R, Slerp
 from splib3 import animation
 from urchin import URDF
@@ -12,12 +14,18 @@ from modules.spot.animation import (LEGS, LinearRamp, feetAt, findKeyframes, has
 
 URDF_PATH = os.path.join(DATA, "model.urdf")
 IDENTITY = (0, 0, 0, 0, 0, 0, 1)
+LEG_JOINTS = (".hx", ".hy", ".kn")
 FOOT = np.array([0.0, 0.0, -0.35])
 GOALS = [[0.594152228928174, 0.1659450060830276, -0.5408313014780995],
          [0.5941522289614842, -0.1659449980128254, -0.540831302760199],
          [-0.0015037042913236265, 0.1659449964009789, -0.5335857022040742],
          [-0.0015037043397926886, -0.1659450018970651, -0.5335857006252905]]
 
+STEP_ORDER = [3, 1, 2, 0]
+STEP_DURATION = 0.6
+STEP_HEIGHT = 0.08
+STEP_SHIFT = 0.5
+STEP_THRESHOLD = 0.02
 
 Phase = namedtuple("Phase", ["duration", "body", "feet", "leg"])
 
@@ -38,55 +46,165 @@ def setupInverse(rootnode, simulation, position=IDENTITY, name="SpotRobot", fixe
     return target, goals
 
 
-def spotAnimation(goals, anim, dt, factor):
+def jointsAt(anim, dt, factor):
+    i, j, local = findKeyframes(dt, factor)
+    return LinearRamp(anim["frames"][i]["q"], anim["frames"][j]["q"], local)
+
+
+def spotAnimation(goals, anim, dt, factor, posture=None):
     goals.mapping.initialPoints = feetAt(anim, dt, factor).tolist()
+    if posture is not None and "q" in anim["frames"][0]:
+        posture.rest_position = [[v] for v in jointsAt(anim, dt, factor)]
 
-beginTransi = None
-def transition(goals, anim, factor):
-    global beginTransi
-    if factor == 0:
-        beginTransi = np.array(goals.mapping.initialPoints.value, copy=True)
-    
-    pos = [LinearRamp(beginTransi[i], anim["frames"][0][leg], factor) for i, leg in enumerate(LEGS)]
-    goals.mapping.initialPoints = pos
 
-def delayTargetAnimation(goals, anim, dt, controller, factor):
-    animation.animate(spotAnimation, {"goals": goals, "anim": anim, "dt": dt},
-                        duration=anim["duration"], mode="loop")
-    controller.currentSpotAnim = controller.manager.animations[-1]    
+def toWorld(pose, local):
+    return R.from_quat(pose[3:]).apply(local) + pose[:3]
+
+
+def toLocal(pose, world):
+    return R.from_quat(pose[3:]).inv().apply(world - pose[:3])
+
+
+def blendPose(a, b, s):
+    position = LinearRamp(a[:3], b[:3], s)
+    rotation = Slerp([0, 1], R.from_quat([a[3:], b[3:]]))(s).as_quat()
+    return np.concatenate([position, rotation])
+
+
+def standingPose(world, anim, z):
+    frame = anim["frames"][0]
+    tilt = R.identity()
+    if "root" in frame:
+        _, pitch, roll = R.from_quat(frame["root"][3:]).as_euler("ZYX")
+        tilt = R.from_euler("YX", [pitch, roll])
+        z = frame["root"][2]
+    feet = world[:, :2]
+    local = tilt.apply(np.array([frame[leg] for leg in LEGS], dtype=float))[:, :2]
+    worldAxis = feet[:2].mean(axis=0) - feet[2:].mean(axis=0)
+    localAxis = local[:2].mean(axis=0) - local[2:].mean(axis=0)
+    heading = R.from_euler("z", np.arctan2(worldAxis[1], worldAxis[0]) - np.arctan2(localAxis[1], localAxis[0]))
+    center = feet.mean(axis=0) - heading.apply(np.append(local.mean(axis=0), 0))[:2]
+    return np.concatenate([[center[0], center[1], z], (heading * tilt).as_quat()])
+
+
+def planSteps(begin, start, anim, z, fixed):
+    end = begin if fixed else standingPose(start, anim, z)
+    final = toWorld(end, np.array([anim["frames"][0][leg] for leg in LEGS], dtype=float))
+    phases = [Phase(0.0, begin, start, None)]
+    if not fixed:
+        moving = [i for i in STEP_ORDER if np.linalg.norm(final[i, :2] - start[i, :2]) > STEP_THRESHOLD]
+        feet = start
+        for count, leg in enumerate(moving):
+            others = np.arange(len(LEGS)) != leg
+            shifted = blendPose(begin, end, (count + 1) / (len(moving) + 1))
+            shifted[:2] += STEP_SHIFT * (feet[others, :2].mean(axis=0) - feet[:, :2].mean(axis=0))
+            stepped = feet.copy()
+            stepped[leg] = final[leg]
+            phases += [Phase(STEP_DURATION, shifted, feet, None), Phase(STEP_DURATION, shifted, stepped, leg)]
+            feet = stepped
+    phases.append(Phase(STEP_DURATION if len(phases) > 1 else 1.0, end, final, None))
+    return phases
+
+
+class LegKinematics:
+
+    def __init__(self, urdf=URDF_PATH):
+        model = URDF.load(urdf)
+        self.chains = {}
+        for leg in LEGS:
+            joints = [model.joint_map[leg + suffix] for suffix in LEG_JOINTS]
+            self.chains[leg] = ([j.origin[:3, 3] for j in joints], [np.asarray(j.axis, dtype=float) for j in joints],
+                                [j.limit.lower for j in joints], [j.limit.upper for j in joints])
+
+    def foot(self, leg, q):
+        origins, axes, _, _ = self.chains[leg]
+        p = FOOT
+        for origin, axis, angle in zip(origins[::-1], axes[::-1], q[::-1]):
+            p = origin + R.from_rotvec(axis * angle).apply(p)
+        return p
+
+    def solve(self, leg, target, guess):
+        _, _, lower, upper = self.chains[leg]
+        return least_squares(lambda q: self.foot(leg, q) - target, np.clip(guess, lower, upper),
+                             bounds=(lower, upper), xtol=1e-8, ftol=1e-8).x
+
+
+class PostureSolver:
+
+    def __init__(self, posture):
+        self.posture = posture
+        self.kinematics = LegKinematics()
+        names = [n.name.value for n in jointNodes(posture.getContext())]
+        self.indices = {leg: [names.index(leg + suffix) for suffix in LEG_JOINTS] for leg in LEGS}
+
+    def current(self):
+        return np.array(self.posture.rest_position.value, dtype=float).ravel()
+
+    def apply(self, local, guess):
+        rest = np.array(guess, dtype=float)
+        for i, leg in enumerate(LEGS):
+            indices = self.indices[leg]
+            rest[indices] = self.kinematics.solve(leg, local[i], rest[indices])
+        self.posture.rest_position = [[v] for v in rest]
+
+
+class StepTransition:
+
+    def __init__(self, target, goals, anim, z, fixed=False, solver=None):
+        self.target = target
+        self.goals = goals
+        begin = np.array(target.MechanicalObject.position.value[0], dtype=float)
+        start = toWorld(begin, np.array(goals.mapping.initialPoints.value, dtype=float))
+        self.phases = planSteps(begin, start, anim, z, fixed)
+        self.ends = np.cumsum([phase.duration for phase in self.phases])
+        self.duration = float(self.ends[-1])
+        self.solver = solver if "q" in anim["frames"][0] else None
+        if self.solver is not None:
+            self.postures = (self.solver.current(), np.asarray(anim["frames"][0]["q"], dtype=float))
+
+    def update(self, factor):
+        time = factor * self.duration
+        index = min(max(int(np.searchsorted(self.ends, time)), 1), len(self.phases) - 1)
+        previous, phase = self.phases[index - 1], self.phases[index]
+        s = min(max((time - self.ends[index - 1]) / phase.duration, 0.0), 1.0)
+        s = s * s * (3 - 2 * s)
+        body = blendPose(previous.body, phase.body, s)
+        feet = LinearRamp(previous.feet, phase.feet, s)
+        if phase.leg is not None:
+            feet[phase.leg, 2] += STEP_HEIGHT * np.sin(np.pi * s)
+        with self.target.MechanicalObject.position.writeableArray() as w:
+            w[0] = body
+        local = toLocal(body, feet)
+        self.goals.mapping.initialPoints = local.tolist()
+        if self.solver is not None:
+            self.solver.apply(local, LinearRamp(*self.postures, factor))
+
 
 def composePose(begin, relPosition, relRotation):
-    rotationBegin = R.from_quat(begin[3:])
-    position = begin[:3] + rotationBegin.apply(relPosition)
-    rotation = (rotationBegin * relRotation).as_quat()
-    return position, rotation
+    rotation = R.from_quat(begin[3:])
+    return np.concatenate([begin[:3] + rotation.apply(relPosition), (rotation * relRotation).as_quat()])
 
 
 def targetAnimation(target, frames, dt, state, factor):
     mo = target.MechanicalObject
-
     if state["begin"] is None or (state["previous"] is not None and factor < state["previous"]):
-        state["begin"] = np.array(mo.position.value[0], dtype=float, copy=True)
+        state["begin"] = np.array(mo.position.value[0], dtype=float)
     state["previous"] = factor
-    begin = state["begin"]
 
     if len(frames) == 1:
-        deplacement = np.asarray(frames[0], dtype=float)
-        relPosition = deplacement[:3] * factor
-        relRotation = Slerp([0, 1], R.from_quat([[0, 0, 0, 1], deplacement[3:]]))(factor)
+        move = np.asarray(frames[0], dtype=float)
+        relPosition = move[:3] * factor
+        relRotation = Slerp([0, 1], R.from_quat([IDENTITY[3:], move[3:]]))(factor)
     else:
         i, j, local = findKeyframes(dt, factor)
         if j < i:
             j, local = i, 0.0
-        a = np.asarray(frames[i], dtype=float)
-        b = np.asarray(frames[j], dtype=float)
+        a, b = np.asarray(frames[i], dtype=float), np.asarray(frames[j], dtype=float)
         relPosition = LinearRamp(a[:3], b[:3], local)
         relRotation = Slerp([0, 1], R.from_quat([a[3:], b[3:]]))(local)
 
-    position, rotation = composePose(begin, relPosition, relRotation)
     with mo.position.writeableArray() as w:
-        w[0][:3] = position
-        w[0][3:] = rotation
+        w[0] = composePose(state["begin"], relPosition, relRotation)
 
 
 def relativeRootFrames(anim):
@@ -97,70 +215,82 @@ def relativeRootFrames(anim):
     return np.hstack([relPositions, relRotations]).tolist()
 
 
+def targetFrames(anim):
+    if len(anim["frames"]) <= 1:
+        return [list(IDENTITY)]
+    if hasRootFrames(anim):
+        return relativeRootFrames(anim)
+    stride = float(np.ptp([f["fl"][0] for f in anim["frames"]]))
+    return [[stride, 0, 0, 0, 0, 0, 1]]
+
+
 class AnimationController(Sofa.Core.Controller):
-    def __init__(self, target, goals, manager, fixed=False, *args, **kwargs):
+
+    def __init__(self, target, goals, manager, fixed=False, folder=None, posture=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.name = "AnimationController"
-        self.done = False
-        self.fixed = fixed
         self.target = target
         self.goals = goals
         self.manager = manager
+        self.fixed = fixed
+        self.solver = PostureSolver(posture) if posture is not None else None
+        self.standZ = float(target.MechanicalObject.position.value[0][2])
+        self.animations = loadAnimations(folder) if folder else loadAnimations()
+        self.targetFrames = {key: targetFrames(anim) for key, anim in self.animations.items()}
         self.index = 0
-        self.lastKey = ""
-        self.currentSpotAnim = None
-        self.currentTargetAnim = None
-        self.animations = loadAnimations()
-        self.animationsTarget = {key: [[0, 0, 0, 0, 0, 0, 1]] for key in self.animations}
-        for key, anim in self.animations.items():
-            if len(anim["frames"]) > 1:
-                if hasRootFrames(anim):
-                    self.animationsTarget[key] = relativeRootFrames(anim)
-                else:
-                    arrfl = np.asarray([f["fl"] for f in anim["frames"]])
-                    x = np.mean(abs(np.min(arrfl[:, 0]) - np.max(arrfl[:, 0])))
-                    self.animationsTarget[key] = [[x, 0, 0, 0, 0, 0, 1]]
+        self.started = False
+        self.switching = False
+        self.running = []
 
-    def onKeypressedEvent(self, event):
-        key = list(self.animations)[self.index]
+    def startAnimations(self, key):
         anim = self.animations[key]
         dt = keyframeTimes(anim)
-        print(f"{key} animation")
-
-        wasPlaying = self.currentSpotAnim is not None
-        if wasPlaying:
-            animation.animate(transition,
-                            {"goals": self.goals, "anim": anim},
-                            duration=1)
-            self.manager.removeAnimation(self.currentSpotAnim)
-            self.currentSpotAnim = None
-
-        if not wasPlaying:
-            animation.animate(spotAnimation, {"goals": self.goals, "anim": anim, "dt": dt},
-                            duration=anim["duration"], mode="loop")
-            self.currentSpotAnim = self.manager.animations[-1]
-        else:
-            animation.animate(lambda **kwargs: None,
-                            {"goals": self.goals, "anim": anim, "dt": dt, "controller": self},
-                            duration=1, mode="once",
-                            onDone=delayTargetAnimation)
-
-        if not self.fixed and self.lastKey != key:
-            self.lastKey = key
-            if self.currentTargetAnim is not None:
-                self.manager.removeAnimation(self.currentTargetAnim)
+        posture = self.solver.posture if self.solver else None
+        animation.animate(spotAnimation, {"goals": self.goals, "anim": anim, "dt": dt, "posture": posture},
+                          duration=anim["duration"], mode="loop")
+        self.running.append(self.manager.animations[-1])
+        if not self.fixed:
             state = {"begin": None, "previous": None}
-            animation.animate(targetAnimation, {"target": self.target, "frames": self.animationsTarget[key], "dt": dt, "state": state},
+            animation.animate(targetAnimation, {"target": self.target, "frames": self.targetFrames[key], "dt": dt,
+                                                "state": state},
                               duration=anim["duration"], mode="loop")
-            self.currentTargetAnim = self.manager.animations[-1]
+            self.running.append(self.manager.animations[-1])
+        self.switching = False
 
+    def stopAnimations(self):
+        for current in self.running:
+            self.manager.removeAnimation(current)
+        self.running = []
+
+    def syncGoals(self):
+        if self.solver is None:
+            return
+        joints = self.solver.posture.getContext().Joints
+        pose = np.array(self.target.MechanicalObject.position.value[0], dtype=float)
+        feet = np.array([joints.getChild(leg + ".kn").Effector.MechanicalObject.position.value[0] for leg in LEGS],
+                        dtype=float)
+        self.goals.mapping.initialPoints = toLocal(pose, feet).tolist()
+
+    def next(self):
+        if self.switching:
+            return
+        key = list(self.animations)[self.index]
         self.index = (self.index + 1) % len(self.animations)
+        print(f"{key} animation")
+        self.switching = True
+        self.stopAnimations()
+        step = StepTransition(self.target, self.goals, self.animations[key], self.standZ, self.fixed, self.solver)
+        animation.animate(step.update, {}, duration=step.duration, onDone=lambda factor: self.startAnimations(key))
+
+    def onKeypressedEvent(self, event):
+        self.next()
 
     def onAnimateBeginEvent(self, event):
-        if self.done:
+        if self.started:
             return
-        self.done = True
-        self.onKeypressedEvent("")
+        self.started = True
+        self.syncGoals()
+        self.next()
 
 
 def jointNodes(robot):
@@ -213,7 +343,7 @@ def addRootJointEffector(node, target, weight=5):
 
 def addGoals(target):
     goals = target.addChild("Goals")
-    goals.addObject('MechanicalObject', name='dofs', template='Vec3', position=positions,
+    goals.addObject("MechanicalObject", name="dofs", template="Vec3", position=GOALS,
                     showObject=True, showObjectScale=0.05, drawMode=2)
     goals.addObject("RigidMapping", name="mapping")
     for i, leg in enumerate(LEGS):

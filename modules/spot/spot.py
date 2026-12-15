@@ -1,5 +1,5 @@
 from math import pi
-
+import Sofa
 import numpy as np
 try:
     import Sofa.ImGui as MyGui
@@ -9,7 +9,7 @@ except ImportError:
 from modules.common.cloud import Cloud
 from modules.common.miniskinning import SplatAssignment
 from modules.spot.robot import SpotRobot
-from modules.spot.robotconfigurations import spot_ctrl_joint_infos as spotInitConfiguration
+from modules.spot.robotconfigurations import ControlJointValue ,spot_ctrl_joint_infos as spotInitConfiguration
 
 
 def setupRobot(rootnode, simulation, position=[0, 0, 0, 0, 0, 0, 1], name="SpotRobot", withConstraint=False, withCloud=True, withCollision=False):
@@ -46,7 +46,7 @@ def addJointConstraint(robot, jointNodes, positions):
     constraints = []
     for i in range(len(positions)):
         jointName = jointNodes[i].name.value
-        value = 0 if jointName not in spotInitConfiguration else spotInitConfiguration[jointName].pos_desired
+        value = spotInitConfiguration.get(jointName, ControlJointValue()).pos_desired
         positions[i] = value
         joint = robot.addObject('JointConstraint', template='Vec1', name=jointName, index=i,
                                 valueType="displacement", value=value)
@@ -86,4 +86,4 @@ def addCloud(rootnode, robot, filename="splats/spot_export.ply"):
     meshes = jointMeshes(robot)
     rootnode.addObject(SplatAssignment(cloud, frames=robot.Joints.jointsDof.position,
                                        anchors=meshes))
-    return cloud
+    return cloud    

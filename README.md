@@ -12,11 +12,14 @@ Simulation of the Spot robot using the SoftRobots and Sofa.RigidBodyDynamics plu
     ```
     |-- SOFA
       |-- plugins
-      |   |-- STLIB
+      |   |-- ModelOrderReduction
+      |   |-- RigidBodyDynamics
+      |   |-- Sofa.PointCloud
       |   |-- SofaGLFW
       |   |-- SofaPython3
-      |   |-- Sofa.RigidBodyDynamics
       |   |-- SoftRobots
+      |   |-- SoftRobots.Inverse  
+      |   |-- STLIB
       |   |-- CMakeLists.txt
       |-- build
       |-- src
@@ -25,21 +28,30 @@ Simulation of the Spot robot using the SoftRobots and Sofa.RigidBodyDynamics plu
         `git clone git@github.com:sofa-framework/SofaPython3.git`
     - SofaGLFW (on the robotics branch):   
         `git clone git@github.com:sofa-framework/SofaGLFW.git`  
-        `git checkout robotics`
-    - Sofa.RigidBodyDynamics:     
-        `git clone git@github.com:olivier-roussel/Sofa.RigidBodyDynamics.git`
+    - RigidBodyDynamics:     
+        `git clone git@github.com:sofa-framework/RigidBodyDynamics.git`
     - SoftRobots:  
         `git clone git@github.com:SofaDefrost/SoftRobots.git`
+    - SoftRobot.Inverse:  
+        `git@github.com:SofaDefrost/SoftRobots.Inverse.git`
     - STLIB:  
         `git clone git@github.com:SofaDefrost/STLIB.git`
+    - Sofa.PoitCloud:   
+        `git@github.com:CRIStAL-PADR/Sofa.PointCloud.git`
+    - ModelOrderReduction:   
+        `git@github.com:SofaDefrost/ModelOrderReduction.git`
 4. Add the plugins to SOFA by editing the `CMakeLists.txt` file in the `plugins` directory:
     ```cmake
-    cmake_minimum_required(VERSION 3.10)
+    cmake_minimum_required(VERSION 3.22)
+
     sofa_add_subdirectory(plugin SofaPython3 SofaPython3 ON)
     sofa_add_subdirectory(plugin SoftRobots SoftRobots ON)
+    sofa_add_subdirectory(plugin SoftRobots.Inverse SoftRobots.Inverse ON)
     sofa_add_subdirectory(plugin SofaGLFW SofaGLFW ON)
     sofa_add_subdirectory(plugin STLIB STLIB ON)
-    sofa_add_subdirectory(plugin Sofa.RigidBodyDynamics Sofa.RigidBodyDynamics ON)
+    sofa_add_subdirectory(plugin RigidBodyDynamics Sofa.RigidBodyDynamics ON)
+    sofa_add_subdirectory(plugin Sofa.PointCloud  Sofa.PointCloud ON)
+    sofa_add_subdirectory(plugin ModelOrderReduction ModelOrderReduction ON)
     ```
 5. Add to Cmake the path to the CMakeLists.tkt file by adding the following variable: `SOFA_EXTERNAL_DIRECTORIES=PATH_TO_/plugins` 
 6. Install pinocchio (to model the rigid robot):

@@ -31,7 +31,7 @@ class SplatAssignment(Sofa.Core.Controller):
             f = np.vstack([f, IDENTITY])
         return f
 
-    def localRotations(self, pos):
+    def localRotations(self, pos): #Barycentre mapping
         if self.neighbors < 3: # pas de rotation
             return np.tile(IDENTITY[3:], (len(pos), 1))
         if not self.rest: # position de repos et voisins de chaque point

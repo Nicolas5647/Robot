@@ -1,6 +1,6 @@
 from modules.common.header import addHeader, addSolvers
 from modules.spot.spot import setupRobot
-from modules.spot.collision import addFloor, setupInverse
+from modules.spot.collision import addFloor, setupCollision
 from modules.spot.inverse import AnimationController
 from splib3 import animation
 
@@ -14,7 +14,7 @@ def createScene(rootnode):
     rootnode.addObject(manager)
 
     addSolvers(simulation, rayleighMass=1, rayleighStiffness=0.01)
-    rootnode.VisualStyle.displayFlags = ["showVisual", "showDetectionOutputs", "showCollisionModels"]
+    rootnode.VisualStyle.displayFlags = ["showVisual", "showDetectionOutputs"]
 
     rootnode.addObject("InteractiveCamera", name="camera")
     rootnode.addObject("PointCloudRenderer", name="renderer", camera=rootnode.camera.linkpath)
@@ -22,7 +22,7 @@ def createScene(rootnode):
     standing = [0, 0, -0.0365, 0, 0, 0, 1]
     robot, cloud = setupRobot(rootnode, simulation, position=standing, withCollision=True)
 
-    target, goals = setupInverse(rootnode, simulation, position=standing)
+    target, goals = setupCollision(rootnode, simulation, position=standing)
     rootnode.addObject(AnimationController(target, goals, manager, fixed=False,
                                              posture=robot.dofs))
 
