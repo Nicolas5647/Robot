@@ -1,0 +1,89 @@
+{
+  "format": "urdfbase.sequence",
+  "version": 2,
+  "name": "Spot · étirement / révérence",
+  "model": "Boston Dynamics Spot",
+  "loop": false,
+  "source": {
+    "gait": "bow"
+  },
+  "duration": 4.5,
+  "frames": [
+    {
+      "t": 0,
+      "label": "Debout",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    },
+    {
+      "t": 1.5,
+      "label": "Avant baissé",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 1.3,
+        "fr.kn": -2.4,
+        "fl.hx": 0.1,
+        "fl.hy": 1.3,
+        "fl.kn": -2.4,
+        "hr.hx": -0.1,
+        "hr.hy": 0.8,
+        "hr.kn": -1.1,
+        "hl.hx": 0.1,
+        "hl.hy": 0.8,
+        "hl.kn": -1.1
+      }
+    },
+    {
+      "t": 3.0,
+      "label": "Tenue",
+      "ease": "step",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 1.3,
+        "fr.kn": -2.4,
+        "fl.hx": 0.1,
+        "fl.hy": 1.3,
+        "fl.kn": -2.4,
+        "hr.hx": -0.1,
+        "hr.hy": 0.8,
+        "hr.kn": -1.1,
+        "hl.hx": 0.1,
+        "hl.hy": 0.8,
+        "hl.kn": -1.1
+      }
+    },
+    {
+      "t": 4.5,
+      "label": "Debout",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    }
+  ]
+}

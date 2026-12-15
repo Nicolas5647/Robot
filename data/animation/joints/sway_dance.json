@@ -1,0 +1,108 @@
+{
+  "format": "urdfbase.sequence",
+  "version": 2,
+  "name": "Spot · balancement (danse)",
+  "model": "Boston Dynamics Spot",
+  "loop": true,
+  "source": {
+    "gait": "sway"
+  },
+  "duration": 2.0,
+  "frames": [
+    {
+      "t": 0,
+      "label": "Centre",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    },
+    {
+      "t": 0.5,
+      "label": "Gauche",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.3,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": -0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.3,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": -0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    },
+    {
+      "t": 1.0,
+      "label": "Centre bas",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 1.0,
+        "fr.kn": -1.75,
+        "fl.hx": 0.1,
+        "fl.hy": 1.0,
+        "fl.kn": -1.75,
+        "hr.hx": -0.1,
+        "hr.hy": 1.2,
+        "hr.kn": -1.75,
+        "hl.hx": 0.1,
+        "hl.hy": 1.2,
+        "hl.kn": -1.75
+      }
+    },
+    {
+      "t": 1.5,
+      "label": "Droite",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": 0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.3,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": 0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.3,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    },
+    {
+      "t": 2.0,
+      "label": "Centre",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    }
+  ]
+}

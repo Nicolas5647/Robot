@@ -1,0 +1,146 @@
+{
+  "format": "urdfbase.sequence",
+  "version": 2,
+  "name": "Spot · donner la patte",
+  "model": "Boston Dynamics Spot",
+  "loop": false,
+  "source": {
+    "gait": "paw"
+  },
+  "duration": 4.0,
+  "frames": [
+    {
+      "t": 0,
+      "label": "Assis",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.55,
+        "fr.kn": -1.0,
+        "fl.hx": 0.1,
+        "fl.hy": 0.55,
+        "fl.kn": -1.0,
+        "hr.hx": -0.1,
+        "hr.hy": 1.7,
+        "hr.kn": -2.6,
+        "hl.hx": 0.1,
+        "hl.hy": 1.7,
+        "hl.kn": -2.6
+      }
+    },
+    {
+      "t": 0.8,
+      "label": "Poids à gauche",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.2,
+        "fr.hy": 0.55,
+        "fr.kn": -1.0,
+        "fl.hx": 0.0,
+        "fl.hy": 0.55,
+        "fl.kn": -1.0,
+        "hr.hx": -0.2,
+        "hr.hy": 1.7,
+        "hr.kn": -2.6,
+        "hl.hx": 0.0,
+        "hl.hy": 1.7,
+        "hl.kn": -2.6
+      }
+    },
+    {
+      "t": 1.6,
+      "label": "Patte levée",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.2,
+        "fr.hy": -0.4,
+        "fr.kn": -1.0,
+        "fl.hx": 0.0,
+        "fl.hy": 0.55,
+        "fl.kn": -1.0,
+        "hr.hx": -0.2,
+        "hr.hy": 1.7,
+        "hr.kn": -2.6,
+        "hl.hx": 0.0,
+        "hl.hy": 1.7,
+        "hl.kn": -2.6
+      }
+    },
+    {
+      "t": 2.1,
+      "label": "Secoue bas",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.2,
+        "fr.hy": -0.2,
+        "fr.kn": -1.2,
+        "fl.hx": 0.0,
+        "fl.hy": 0.55,
+        "fl.kn": -1.0,
+        "hr.hx": -0.2,
+        "hr.hy": 1.7,
+        "hr.kn": -2.6,
+        "hl.hx": 0.0,
+        "hl.hy": 1.7,
+        "hl.kn": -2.6
+      }
+    },
+    {
+      "t": 2.6,
+      "label": "Secoue haut",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.2,
+        "fr.hy": -0.4,
+        "fr.kn": -1.0,
+        "fl.hx": 0.0,
+        "fl.hy": 0.55,
+        "fl.kn": -1.0,
+        "hr.hx": -0.2,
+        "hr.hy": 1.7,
+        "hr.kn": -2.6,
+        "hl.hx": 0.0,
+        "hl.hy": 1.7,
+        "hl.kn": -2.6
+      }
+    },
+    {
+      "t": 3.4,
+      "label": "Pose patte",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.55,
+        "fr.kn": -1.0,
+        "fl.hx": 0.1,
+        "fl.hy": 0.55,
+        "fl.kn": -1.0,
+        "hr.hx": -0.1,
+        "hr.hy": 1.7,
+        "hr.kn": -2.6,
+        "hl.hx": 0.1,
+        "hl.hy": 1.7,
+        "hl.kn": -2.6
+      }
+    },
+    {
+      "t": 4.0,
+      "label": "Assis",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.55,
+        "fr.kn": -1.0,
+        "fl.hx": 0.1,
+        "fl.hy": 0.55,
+        "fl.kn": -1.0,
+        "hr.hx": -0.1,
+        "hr.hy": 1.7,
+        "hr.kn": -2.6,
+        "hl.hx": 0.1,
+        "hl.hy": 1.7,
+        "hl.kn": -2.6
+      }
+    }
+  ]
+}

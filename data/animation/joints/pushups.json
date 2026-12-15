@@ -1,0 +1,70 @@
+{
+  "format": "urdfbase.sequence",
+  "version": 2,
+  "name": "Spot · pompes",
+  "model": "Boston Dynamics Spot",
+  "loop": true,
+  "source": {
+    "gait": "pushup"
+  },
+  "duration": 1.6,
+  "frames": [
+    {
+      "t": 0,
+      "label": "Haut",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    },
+    {
+      "t": 0.8,
+      "label": "Bas",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 1.2,
+        "fr.kn": -2.3,
+        "fl.hx": 0.1,
+        "fl.hy": 1.2,
+        "fl.kn": -2.3,
+        "hr.hx": -0.1,
+        "hr.hy": 1.4,
+        "hr.kn": -2.3,
+        "hl.hx": 0.1,
+        "hl.hy": 1.4,
+        "hl.kn": -2.3
+      }
+    },
+    {
+      "t": 1.6,
+      "label": "Haut",
+      "ease": "smooth",
+      "joints": {
+        "fr.hx": -0.1,
+        "fr.hy": 0.9,
+        "fr.kn": -1.5,
+        "fl.hx": 0.1,
+        "fl.hy": 0.9,
+        "fl.kn": -1.5,
+        "hr.hx": -0.1,
+        "hr.hy": 1.1,
+        "hr.kn": -1.5,
+        "hl.hx": 0.1,
+        "hl.hy": 1.1,
+        "hl.kn": -1.5
+      }
+    }
+  ]
+}
