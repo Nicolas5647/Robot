@@ -47,9 +47,9 @@ git submodule update --init --recursive
     - STLIB:  
         `git clone git@github.com:SofaDefrost/STLIB.git`
     - Sofa.PoitCloud:   
-        `git@github.com:CRIStAL-PADR/Sofa.PointCloud.git`
+        `git clone --recurse-submodules git@github.com:CRIStAL-PADR/Sofa.PointCloud.git`
     - ModelOrderReduction:   
-        `git@github.com:SofaDefrost/ModelOrderReduction.git`
+        `git clone git@github.com:SofaDefrost/ModelOrderReduction.git`
 4. Add the plugins to SOFA by editing the `CMakeLists.txt` file in the `plugins` directory:
     ```cmake
     cmake_minimum_required(VERSION 3.22)
